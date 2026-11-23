@@ -359,6 +359,7 @@ func auditArtifacts(ctx context.Context, cfg Config, arts []artifact) []Audit {
 		if err := appendAudit(cfg.AuditPath(), au); err != nil {
 			slog.Warn("audit log: writing", "err", err)
 		}
+		audits.Record(au)
 		slog.Info("audited", "repo", au.Repo, "sha", shortSHA(au.SHA), "artifact", au.Artifact, "findings", len(au.Findings), "err", au.Error)
 		out = append(out, au)
 	}

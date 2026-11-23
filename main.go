@@ -109,6 +109,10 @@ func run() error {
 	if err != nil {
 		return fmt.Errorf("reading build history: %w", err)
 	}
+	audits, err = openAuditLog(cfg.AuditPath())
+	if err != nil {
+		return fmt.Errorf("reading audits: %w", err)
+	}
 
 	listener, err := listen()
 	if err != nil {
@@ -131,6 +135,8 @@ func run() error {
 
 	mux := http.NewServeMux()
 	mux.Handle("GET /builds/{id}", logHandler(cfg))
+	mux.Handle("GET /api/builds", tailnetOnly(buildsAPI))
+	mux.Handle("GET /api/audits", tailnetOnly(auditsAPI))
 	mux.Handle("/", webhookHandler(cfg, gh))
 
 	srv := &http.Server{
