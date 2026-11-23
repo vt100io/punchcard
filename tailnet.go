@@ -13,7 +13,8 @@ import (
 	"sync"
 )
 
-// The tailnet API is what other tools on your tailnet read: vakt, today.
+// The tailnet API is what other tools on your tailnet read: smed in watch
+// mode, today.
 // It is read-only, and it answers only requests that come straight from a
 // Tailscale address. The public port is behind Caddy, which connects from
 // localhost, so these paths are a 404 from the internet: which of your

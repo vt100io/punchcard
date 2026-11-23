@@ -217,7 +217,7 @@ punchcard audit vt100io/punchcard  # one repo
 
 ### Reading builds and audits from your tailnet
 
-Tools on your tailnet, such as [vakt](https://github.com/vt100io/smed), read builds and audits as JSON from the server's own port:
+Tools on your tailnet, such as [smed](https://github.com/vt100io/smed) in watch mode, read builds and audits as JSON from the server's own port:
 
 ```sh
 curl http://vt100:8081/api/builds?n=50        # newest first; ?repo=owner/name for one repo
