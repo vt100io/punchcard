@@ -1,0 +1,172 @@
+{
+  "config": {
+    "protocol_version": "v1.0.0",
+    "scanner_name": "govulncheck",
+    "scanner_version": "v1.10.0",
+    "db": "https://vuln.go.dev",
+    "db_last_modified": "2026-11-11T02:51:11Z",
+    "scan_level": "symbol",
+    "scan_mode": "binary"
+  }
+}
+{
+  "osv": {
+    "id": "GO-2024-2687",
+    "aliases": [
+      "CVE-2023-45288",
+      "GHSA-4v7x-pqxf-cx7m"
+    ],
+    "summary": "HTTP/2 CONTINUATION flood in net/http",
+    "modified": "2024-05-20T16:03:47Z"
+  }
+}
+{
+  "osv": {
+    "id": "GO-2024-3333",
+    "aliases": [
+      "CVE-2024-45338",
+      "GHSA-w32m-9786-jp63"
+    ],
+    "summary": "Non-linear parsing of case-insensitive content in golang.org/x/net/html",
+    "modified": "2024-12-20T20:37:27Z"
+  }
+}
+{
+  "osv": {
+    "id": "GO-2026-4441",
+    "aliases": [
+      "CVE-2025-58190"
+    ],
+    "summary": "Infinite parsing loop in golang.org/x/net",
+    "modified": "2026-02-05T17:23:17Z"
+  }
+}
+{
+  "osv": {
+    "id": "GO-2024-2687",
+    "aliases": [
+      "CVE-2023-45288",
+      "GHSA-4v7x-pqxf-cx7m"
+    ],
+    "summary": "HTTP/2 CONTINUATION flood in net/http",
+    "modified": "2024-05-20T16:03:47Z"
+  }
+}
+{
+  "finding": {
+    "osv": "GO-2024-2687",
+    "fixed_version": "v0.23.0",
+    "trace": [
+      {
+        "module": "golang.org/x/net",
+        "version": "v0.17.0"
+      }
+    ]
+  }
+}
+{
+  "finding": {
+    "osv": "GO-2024-3333",
+    "fixed_version": "v0.33.0",
+    "trace": [
+      {
+        "module": "golang.org/x/net",
+        "version": "v0.17.0"
+      }
+    ]
+  }
+}
+{
+  "finding": {
+    "osv": "GO-2026-4441",
+    "fixed_version": "v0.45.0",
+    "trace": [
+      {
+        "module": "golang.org/x/net",
+        "version": "v0.17.0"
+      }
+    ]
+  }
+}
+{
+  "finding": {
+    "osv": "GO-2024-3333",
+    "fixed_version": "v0.33.0",
+    "trace": [
+      {
+        "module": "golang.org/x/net",
+        "version": "v0.17.0",
+        "package": "golang.org/x/net/html"
+      }
+    ]
+  }
+}
+{
+  "finding": {
+    "osv": "GO-2026-4441",
+    "fixed_version": "v0.45.0",
+    "trace": [
+      {
+        "module": "golang.org/x/net",
+        "version": "v0.17.0",
+        "package": "golang.org/x/net/html"
+      }
+    ]
+  }
+}
+{
+  "finding": {
+    "osv": "GO-2026-4441",
+    "fixed_version": "v0.45.0",
+    "trace": [
+      {
+        "module": "golang.org/x/net",
+        "version": "v0.17.0",
+        "package": "golang.org/x/net/html",
+        "function": "Parse"
+      }
+    ]
+  }
+}
+{
+  "finding": {
+    "osv": "GO-2026-4441",
+    "fixed_version": "v0.45.0",
+    "trace": [
+      {
+        "module": "golang.org/x/net",
+        "version": "v0.17.0",
+        "package": "golang.org/x/net/html",
+        "function": "ParseWithOptions"
+      }
+    ]
+  }
+}
+{
+  "finding": {
+    "osv": "GO-2024-3333",
+    "fixed_version": "v0.33.0",
+    "trace": [
+      {
+        "module": "golang.org/x/net",
+        "version": "v0.17.0",
+        "package": "golang.org/x/net/html",
+        "function": "Parse"
+      }
+    ]
+  }
+}
+{
+  "finding": {
+    "osv": "GO-2024-3333",
+    "fixed_version": "v0.33.0",
+    "trace": [
+      {
+        "module": "golang.org/x/net",
+        "version": "v0.17.0",
+        "package": "golang.org/x/net/html",
+        "function": "ParseWithOptions"
+      }
+    ]
+  }
+}

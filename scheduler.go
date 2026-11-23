@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"fmt"
 	"log/slog"
 	"os"
@@ -58,6 +59,14 @@ func runNightlyBuilds(cfg Config, gh *GitHubClient) {
 		slog.Error("failed to write nightly report", "err", err)
 	} else {
 		slog.Info("nightly report written", "path", path)
+	}
+
+	// Then audit everything kept again: new vulnerabilities are found in
+	// old code, and what's deployed may not be the newest build.
+	if arts, err := keptArtifacts(cfg, "", ""); err != nil {
+		slog.Warn("nightly audit: listing artifacts", "err", err)
+	} else {
+		auditArtifacts(context.Background(), cfg, arts)
 	}
 }
 

@@ -27,6 +27,8 @@ func (c Config) WorkspaceDir() string { return filepath.Join(c.StateDir, "worksp
 func (c Config) ReportDir() string    { return filepath.Join(c.StateDir, "reports") }
 func (c Config) LogDir() string       { return filepath.Join(c.StateDir, "logs") }
 func (c Config) HistoryPath() string  { return filepath.Join(c.StateDir, "history.jsonl") }
+func (c Config) ArtifactDir() string  { return filepath.Join(c.StateDir, "artifacts") }
+func (c Config) AuditPath() string    { return filepath.Join(c.StateDir, "audits.jsonl") }
 
 func main() {
 	if len(os.Args) > 1 && os.Args[1] == "tui" {
@@ -39,6 +41,13 @@ func main() {
 	if len(os.Args) > 1 && os.Args[1] == "history" {
 		if err := historyCmd(os.Args[2:]); err != nil {
 			fmt.Fprintln(os.Stderr, "punchcard history:", err)
+			os.Exit(1)
+		}
+		return
+	}
+	if len(os.Args) > 1 && os.Args[1] == "audit" {
+		if err := auditCmd(os.Args[2:]); err != nil {
+			fmt.Fprintln(os.Stderr, "punchcard audit:", err)
 			os.Exit(1)
 		}
 		return
@@ -63,6 +72,26 @@ func historyCmd(args []string) error {
 		repo = args[0]
 	}
 	return printHistory(os.Stdout, h, cfg.LogDir(), 30, repo)
+}
+
+// auditCmd audits the kept artifacts now and prints what it found:
+// `punchcard audit [owner/repo]`. Like history, it works on the state
+// directory, with or without a running server.
+func auditCmd(args []string) error {
+	cfg := Config{StateDir: stateDir()}
+	repo := ""
+	if len(args) > 0 {
+		repo = args[0]
+	}
+	arts, err := keptArtifacts(cfg, repo, "")
+	if err != nil {
+		return err
+	}
+	if len(arts) == 0 {
+		fmt.Println("No artifacts kept yet: they're kept from the next passed build.")
+		return nil
+	}
+	return printAudits(os.Stdout, auditArtifacts(context.Background(), cfg, arts))
 }
 
 func run() error {

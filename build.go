@@ -2,6 +2,7 @@ package main
 
 import (
 	"bufio"
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
@@ -306,6 +307,18 @@ func runJob(cfg Config, gh *GitHubClient, j Job) BuildResult {
 		if j.CommitSHA != "" {
 			postStatus(gh, j.RepoName, j.CommitSHA, "punchcard/sha256 "+name, "success", sum, targetURL)
 		}
+	}
+	// Keep the artifacts for auditing, now and every night: what's
+	// deployed is byte-identical to them. Copied before the next build
+	// reuses the workspace; audited in the background.
+	if err := keepArtifacts(cfg, b, dir); err != nil {
+		l.Warn("keeping artifacts failed", "err", err)
+	} else if b.Event != "pull_request" && len(b.Binaries) > 0 {
+		go func(repo, sha string) {
+			if arts, err := keptArtifacts(cfg, repo, sha); err == nil {
+				auditArtifacts(context.Background(), cfg, arts)
+			}
+		}(b.Repo, b.SHA)
 	}
 	finish("PASSED")
 	b.Result = resultPassed

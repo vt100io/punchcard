@@ -31,7 +31,7 @@ You need [mise](https://mise.jdx.dev/), `git` and Go on the machine that will ru
 go install github.com/vt100io/punchcard@latest
 ```
 
-This puts a single `punchcard` binary on your `PATH`. `punchcard` runs the server; `punchcard tui` and `punchcard history` look at it.
+This puts a single `punchcard` binary on your `PATH`. `punchcard` runs the server; `punchcard tui`, `punchcard history` and `punchcard audit` look at it.
 
 ### 2. Create a GitHub App
 
@@ -196,6 +196,25 @@ Each entry records when the build was queued, started and finished, so `punchcar
 
 History is not served over HTTP: an index of builds would reveal every log ID.
 
+### Vulnerability audits
+
+A binary that was clean when it was built isn't clean forever. Punchcard keeps what each passed build wrote to `bin/` (the last 5 commits per repo, pull requests excluded) in `$STATE_DIRECTORY/artifacts/`, audits it right after the build, and audits everything it keeps again after every nightly run. Each audit is one line of JSON in `$STATE_DIRECTORY/audits.jsonl`.
+
+It audits the binaries, not the source: a deploy that ships only binaries byte-identical to Punchcard's (as [unit](https://github.com/vt100io/unit) does) runs exactly what was audited, including an older build that isn't the tip of `main` any more. Go binaries are read with `govulncheck -mode=binary`, built with mise's latest Go, so no repo has to change its `ci` task. Each finding says how close the binary comes to it:
+
+| Reach | Means |
+| --- | --- |
+| `called` | the vulnerable code is reached |
+| `imported` | the vulnerable package is linked in, its vulnerable code isn't reached |
+| `required` | only the module is |
+
+and the version it's fixed in, if there is one. Findings follow [OSV](https://ossf.github.io/osv-schema/), the format Go, PyPI, npm and crates.io all publish in, so a scanner for another kind of artifact (a Python lockfile, say) writes the same record. A failed scan is recorded as one: no findings then means unknown, never clean. Audit now with:
+
+```sh
+punchcard audit                    # everything kept
+punchcard audit vt100io/punchcard  # one repo
+```
+
 ## Configuration reference
 
 | Setting | Required | Purpose |
@@ -207,7 +226,7 @@ History is not served over HTTP: an index of builds would reveal every log ID.
 | `PUNCHCARD_URL` | no | This server's public URL, for log links on nightly and first builds |
 | `PORT` | no | Port to listen on, default 8081. Ignored under systemd socket activation |
 
-Secrets are read from `$CREDENTIALS_DIRECTORY` (systemd `LoadCredential`) if available, otherwise from the environment. Workspaces, logs, history and reports live under `$STATE_DIRECTORY` (systemd `StateDirectory`), or `~/.local/state/punchcard` otherwise. Everything else, such as the repos, their default branches and the App installations, comes from GitHub.
+Secrets are read from `$CREDENTIALS_DIRECTORY` (systemd `LoadCredential`) if available, otherwise from the environment. Workspaces, logs, history, reports, kept artifacts and audits live under `$STATE_DIRECTORY` (systemd `StateDirectory`), or `~/.local/state/punchcard` otherwise. Everything else, such as the repos, their default branches and the App installations, comes from GitHub.
 
 Without `PUNCHCARD_GITHUB_APP_ID`, Punchcard clones over SSH using your own keys and doesn't post checks. That's handy for trying it without GitHub, by sending it webhooks yourself.
 
