@@ -2,14 +2,12 @@
 
 **A one-binary CI server that runs the same `mise run ci` you run on your laptop, on a machine that remembers.**
 
-![punchcard tui: a build arrives and streams its log, a newer push replaces a queued one, and a failed build is opened](demo/demo.gif)
-
 Hosted CI runners start from nothing on every build: a fresh machine, fresh tool installs, cold caches. Punchcard keeps a workspace per repo on a machine you own. When you push, it fetches, resets to your exact commit and runs your `ci` task. The toolchain is already installed, `node_modules` and build caches are still there, and the build starts right away.
 
 - **No CI-only language.** No YAML workflows. The pipeline is a [mise](https://mise.jdx.dev) task in your repo, so `mise run ci` on your laptop is exactly what CI runs. If it passes locally it passes in CI, and a CI failure can be debugged on your own machine.
 - **mise is the secret weapon.** Toolchains are pinned in the repo, and mise installs each version once and reuses it.
 - **Checks on GitHub.** A GitHub App posts pending, passed and failed checks on commits and pull requests, each linked to its build log. A passing build also publishes the SHA-256 of each binary it wrote to `bin/`, as a status named `punchcard/sha256 bin/<name>`, so a deploy can prove it ships the same bytes ([unit](https://github.com/vt100io/unit) does).
-- **A terminal UI.** `punchcard tui` shows live builds in the style of lazygit.
+- **Builds on your tailnet.** A read-only API serves builds, audits, what builds right now and the logs to tools on your tailnet: [vakt](https://github.com/vt100io/vakt) shows them next to what your machines run.
 - **Builds without commits.** Installing the App is enough: every repo it can see gets a first build, and every night all of them are built again, including the ones nobody has pushed to in months. A repo that breaks on its own, from a new vulnerability or a vanished download, turns red on GitHub.
 - **One convention, no per-project config.** A repo opts in by defining a `ci` task. The server itself needs a webhook secret and the App's credentials.
 
@@ -31,7 +29,7 @@ You need [mise](https://mise.jdx.dev/), `git` and Go on the machine that will ru
 go install github.com/vt100io/punchcard@latest
 ```
 
-This puts a single `punchcard` binary on your `PATH`. `punchcard` runs the server; `punchcard tui`, `punchcard history` and `punchcard audit` look at it.
+This puts a single `punchcard` binary on your `PATH`. `punchcard` runs the server; `punchcard history` and `punchcard audit` look at it.
 
 ### 2. Create a GitHub App
 
@@ -91,11 +89,7 @@ Check that `mise run ci` passes locally, then commit and push to the default bra
 
 ### 6. Watch it
 
-On the machine running Punchcard:
-
-```bash
-punchcard tui
-```
+Every build's log is at the link on its check. To watch builds as they happen, with the queue and the log of a running build, use [vakt](https://github.com/vt100io/vakt) from any machine on your tailnet; on the server itself, `punchcard history` lists what ran.
 
 ## Adding a repo
 
@@ -169,15 +163,9 @@ Archived repos are left out, and repos without a `ci` task are skipped as always
 
 ## Watching builds
 
-### Terminal UI
+### On your tailnet
 
-```bash
-punchcard tui
-```
-
-It shows each repo's latest result, the queue (including builds dropped for a newer push), and the log of the selected repo's build, streaming as it runs. Use `↑`/`↓` to pick a repo, `PgUp`/`PgDn` to scroll the log, `g`/`G` for the top or to follow new lines, and `q` to quit.
-
-The TUI talks to the server over a unix socket in the state directory (`punchcard.sock`), readable only by the server's user. To watch a remote server, SSH to it and run it there. Deployed with unit, the server runs as a throwaway user, so run the TUI as root and point it at the server's state directory: `ssh -t root@ci-host STATE_DIRECTORY=/var/lib/punchcard /opt/unit/punchcard/current/bin tui`. In this repo, `mise run tui` does that for the server in `unit.toml`. Quitting the TUI never affects the server, and the TUI reconnects by itself when the server restarts.
+[vakt](https://github.com/vt100io/vakt) reads the tailnet API (below) and shows the build that runs and its log as it's written, the queue, the builds that finished, and whether what passed is deployed. Punchcard used to have its own terminal UI, `punchcard tui`; it moved there, where builds sit next to the machines and apps they end up on.
 
 ### Build logs
 
@@ -254,4 +242,3 @@ unit deploy
 
 Punchcard builds itself: this repo's `ci` task runs govulncheck, the build and the tests. `mise run serve` builds and runs it with the GitHub App, reading secrets from `~/.config/punchcard/`.
 
-`mise run demo` re-records `demo/demo.gif` with [VHS](https://github.com/charmbracelet/vhs). It runs a throwaway Punchcard with made-up history and local repos, sends it webhooks while recording `punchcard tui`, and touches neither GitHub nor your real state directory.

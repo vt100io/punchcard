@@ -22,7 +22,8 @@ type Event struct {
 	N     int    `json:"n,omitempty"`    // eventLine only: the line's index in the build log
 }
 
-// Feed broadcasts build events to live viewers such as a TUI. It never
+// Feed broadcasts build events to live viewers in the process (the tests
+// watch builds through it; a stream on the tailnet could later). It never
 // blocks the worker: a subscriber that falls behind misses events and should
 // resync from History and the log file.
 type Feed struct {

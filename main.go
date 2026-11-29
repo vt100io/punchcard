@@ -31,13 +31,6 @@ func (c Config) ArtifactDir() string  { return filepath.Join(c.StateDir, "artifa
 func (c Config) AuditPath() string    { return filepath.Join(c.StateDir, "audits.jsonl") }
 
 func main() {
-	if len(os.Args) > 1 && os.Args[1] == "tui" {
-		if err := tuiCmd(); err != nil {
-			fmt.Fprintln(os.Stderr, "punchcard tui:", err)
-			os.Exit(1)
-		}
-		return
-	}
 	if len(os.Args) > 1 && os.Args[1] == "history" {
 		if err := historyCmd(os.Args[2:]); err != nil {
 			fmt.Fprintln(os.Stderr, "punchcard history:", err)
@@ -118,14 +111,6 @@ func run() error {
 	if err != nil {
 		return fmt.Errorf("failed to set up listener: %w", err)
 	}
-
-	control, err := serveControl(cfg)
-	if err != nil {
-		return fmt.Errorf("opening control socket: %w", err)
-	}
-	// Close, not Shutdown: /events streams never go idle.
-	defer control.Close()
-	slog.Info("control socket ready", "path", cfg.SocketPath())
 
 	go startWorker(cfg, gh)
 	go buildNewRepos(cfg, gh)

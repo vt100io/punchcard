@@ -90,8 +90,8 @@ func buildsAPI(w http.ResponseWriter, r *http.Request) {
 	}{apiVersion, builds})
 }
 
-// stateAPI is the live part of the control socket's /state, for viewers on
-// the tailnet: the build running now, with when it started, and the queue.
+// stateAPI is what Punchcard does right now, for viewers on the tailnet:
+// the build running now, with when it started, and the queue.
 // Finished builds are /api/builds.
 func stateAPI(w http.ResponseWriter, r *http.Request) {
 	s := snapshot(0)
