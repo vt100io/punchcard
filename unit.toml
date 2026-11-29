@@ -2,6 +2,11 @@
 name       = "punchcard"
 executable = "bin/punchcard"
 port       = 8081 # systemd holds the socket
+# Every interface, not unit's default 127.0.0.1: Caddy reaches it on
+# localhost, and vakt reads /api/builds, /api/audits and /api/state over the
+# tailnet, which the API checks itself (tailnetOnly). The Hetzner firewall
+# lets in only 80 and 443, so 8081 never faces the internet.
+listen     = "all"
 # Caddy serves it with a Let's Encrypt certificate. This is the GitHub App's
 # webhook URL, and build logs are linked from here.
 domain     = "punchcard.vt100.io"
