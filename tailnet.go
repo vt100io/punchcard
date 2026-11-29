@@ -14,7 +14,7 @@ import (
 )
 
 // The tailnet API is what other tools on your tailnet read: smed in watch
-// mode, today.
+// mode, today; vakt (github.com/vt100io/vakt) since smed's watch mode moved there.
 // It is read-only, and it answers only requests that come straight from a
 // Tailscale address. The public port is behind Caddy, which connects from
 // localhost, so these paths are a 404 from the internet: which of your
@@ -22,8 +22,9 @@ import (
 //
 //	GET /api/builds?n=200  recent builds, newest first, as in history.jsonl
 //	GET /api/audits        the newest audit of every artifact audited, newest first
+//	GET /api/state         what runs right now and what waits, oldest first
 //
-// Both answer {"version": 1, ...}. Fields are added without a new version;
+// All answer {"version": 1, ...}. Fields are added without a new version;
 // a change in what one means gets one.
 const apiVersion = 1
 
@@ -87,6 +88,21 @@ func buildsAPI(w http.ResponseWriter, r *http.Request) {
 		Version int     `json:"version"`
 		Builds  []Build `json:"builds"`
 	}{apiVersion, builds})
+}
+
+// stateAPI is the live part of the control socket's /state, for viewers on
+// the tailnet: the build running now, with when it started, and the queue.
+// Finished builds are /api/builds.
+func stateAPI(w http.ResponseWriter, r *http.Request) {
+	s := snapshot(0)
+	if s.Queue == nil {
+		s.Queue = []Build{}
+	}
+	writeJSON(w, struct {
+		Version int     `json:"version"`
+		Running *Build  `json:"running,omitempty"`
+		Queue   []Build `json:"queue"`
+	}{apiVersion, s.Running, s.Queue})
 }
 
 func auditsAPI(w http.ResponseWriter, r *http.Request) {

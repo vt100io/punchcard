@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 )
@@ -105,5 +106,41 @@ func TestAuditsAPI(t *testing.T) {
 	audits = &AuditLog{latest: map[string]Audit{}}
 	if body := get(t, auditsAPI, "/api/audits", "100.64.0.1:1").Body.String(); body != "{\"version\":1,\"audits\":[]}\n" {
 		t.Errorf("empty: %q", body)
+	}
+}
+
+func TestStateAPI(t *testing.T) {
+	defer func(old *History) { history = old }(history)
+	history = &History{path: filepath.Join(t.TempDir(), "h.jsonl")}
+	t0 := time.Date(2026, 11, 29, 9, 0, 0, 0, time.UTC)
+
+	// Idle: nothing runs, an empty queue (not null).
+	w := get(t, stateAPI, "/api/state", "100.101.102.103:1")
+	if w.Code != http.StatusOK || !strings.Contains(w.Body.String(), `"queue":[]`) || strings.Contains(w.Body.String(), "running") {
+		t.Errorf("idle: %d %s", w.Code, w.Body)
+	}
+
+	setCurrent(&Build{ID: "b1", Repo: "o/a", SHA: "sha1", Started: t0})
+	defer setCurrent(nil)
+	queue.Lock()
+	queue.jobs = []Job{{RepoName: "o/b", CommitSHA: "sha2", EventSource: "push", Queued: t0.Add(time.Second)}}
+	queue.Unlock()
+	defer func() { queue.Lock(); queue.jobs = nil; queue.Unlock() }()
+
+	var got struct {
+		Version int
+		Running *Build
+		Queue   []Build
+	}
+	w = get(t, stateAPI, "/api/state", "100.101.102.103:1")
+	if err := json.Unmarshal(w.Body.Bytes(), &got); err != nil {
+		t.Fatal(err)
+	}
+	if got.Version != 1 || got.Running == nil || got.Running.Repo != "o/a" || !got.Running.Started.Equal(t0) ||
+		len(got.Queue) != 1 || got.Queue[0].Repo != "o/b" || got.Queue[0].SHA != "sha2" {
+		t.Errorf("%+v", got)
+	}
+	if get(t, stateAPI, "/api/state", "127.0.0.1:41000").Code != http.StatusNotFound {
+		t.Error("through Caddy: the live state is nobody else's business either")
 	}
 }

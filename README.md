@@ -217,14 +217,15 @@ punchcard audit vt100io/punchcard  # one repo
 
 ### Reading builds and audits from your tailnet
 
-Tools on your tailnet, such as [smed](https://github.com/vt100io/smed) in watch mode, read builds and audits as JSON from the server's own port:
+Tools on your tailnet, such as [vakt](https://github.com/vt100io/vakt), read builds and audits as JSON from the server's own port:
 
 ```sh
 curl http://vt100:8081/api/builds?n=50        # newest first; ?repo=owner/name for one repo
 curl http://vt100:8081/api/audits             # the newest audit of every artifact
+curl http://vt100:8081/api/state              # the build running now, and the queue
 ```
 
-Both are read-only and answer only requests that come straight from a Tailscale address (`100.64.0.0/10`, `fd7a:115c:a1e0::/48`). Through the public domain, Caddy connects from localhost, so from the internet these paths are a 404: which of your builds have which vulnerabilities is nobody else's business. Your firewall must keep the port itself closed to the internet, as it does for any service behind Caddy. Both answer `{"version": 1, ...}`; fields are added without a new version.
+All three are read-only and answer only requests that come straight from a Tailscale address (`100.64.0.0/10`, `fd7a:115c:a1e0::/48`). Through the public domain, Caddy connects from localhost, so from the internet these paths are a 404: which of your builds have which vulnerabilities is nobody else's business. Your firewall must keep the port itself closed to the internet, as it does for any service behind Caddy. All answer `{"version": 1, ...}`; fields are added without a new version.
 
 ## Configuration reference
 

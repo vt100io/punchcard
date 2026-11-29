@@ -137,6 +137,7 @@ func run() error {
 	mux.Handle("GET /builds/{id}", logHandler(cfg))
 	mux.Handle("GET /api/builds", tailnetOnly(buildsAPI))
 	mux.Handle("GET /api/audits", tailnetOnly(auditsAPI))
+	mux.Handle("GET /api/state", tailnetOnly(stateAPI))
 	mux.Handle("/", webhookHandler(cfg, gh))
 
 	srv := &http.Server{
