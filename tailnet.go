@@ -13,8 +13,8 @@ import (
 	"sync"
 )
 
-// The tailnet API is what other tools on your tailnet read: smed in watch
-// mode, today; vakt (github.com/vt100io/vakt) since smed's watch mode moved there.
+// The tailnet API is what other tools on your tailnet read: opcom
+// (github.com/vt100io/opcom), today.
 // It is read-only, and it answers only requests that come straight from a
 // Tailscale address. The public port is behind Caddy, which connects from
 // localhost, so these paths are a 404 from the internet: which of your

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Exports secrets for `unit` to upload to the server via systemd LoadCredential.
+# Exports secrets for `ipl` to upload to the server via systemd LoadCredential.
 # Run locally at deploy time, never on the server.
 #
 # Secrets end up at $CREDENTIALS_DIRECTORY/<NAME> in the running service.

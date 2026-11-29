@@ -24,7 +24,7 @@ import (
 )
 
 // Audits answer "does what we built have known vulnerabilities?" about the
-// built artifacts themselves, not the source: unit deploys only binaries
+// built artifacts themselves, not the source: ipl deploys only binaries
 // byte-identical to Punchcard's, so an audit of Punchcard's copy is an
 // audit of what runs. And it's asked again every night, because a binary
 // that was clean when it was built isn't clean forever.

@@ -6,8 +6,8 @@ Hosted CI runners start from nothing on every build: a fresh machine, fresh tool
 
 - **No CI-only language.** No YAML workflows. The pipeline is a [mise](https://mise.jdx.dev) task in your repo, so `mise run ci` on your laptop is exactly what CI runs. If it passes locally it passes in CI, and a CI failure can be debugged on your own machine.
 - **mise is the secret weapon.** Toolchains are pinned in the repo, and mise installs each version once and reuses it.
-- **Checks on GitHub.** A GitHub App posts pending, passed and failed checks on commits and pull requests, each linked to its build log. A passing build also publishes the SHA-256 of each binary it wrote to `bin/`, as a status named `punchcard/sha256 bin/<name>`, so a deploy can prove it ships the same bytes ([unit](https://github.com/vt100io/unit) does).
-- **Builds on your tailnet.** A read-only API serves builds, audits, what builds right now and the logs to tools on your tailnet: [vakt](https://github.com/vt100io/vakt) shows them next to what your machines run.
+- **Checks on GitHub.** A GitHub App posts pending, passed and failed checks on commits and pull requests, each linked to its build log. A passing build also publishes the SHA-256 of each binary it wrote to `bin/`, as a status named `punchcard/sha256 bin/<name>`, so a deploy can prove it ships the same bytes ([ipl](https://github.com/vt100io/ipl) does).
+- **Builds on your tailnet.** A read-only API serves builds, audits, what builds right now and the logs to tools on your tailnet: [opcom](https://github.com/vt100io/opcom) shows them next to what your machines run.
 - **Builds without commits.** Installing the App is enough: every repo it can see gets a first build, and every night all of them are built again, including the ones nobody has pushed to in months. A repo that breaks on its own, from a new vulnerability or a vanished download, turns red on GitHub.
 - **One convention, no per-project config.** A repo opts in by defining a `ci` task. The server itself needs a webhook secret and the App's credentials.
 
@@ -71,7 +71,7 @@ tailscale funnel --bg 8081
 
 Set the App's webhook URL to the address it prints, such as `https://laptop.tail1234.ts.net/`. Funnel stays on across reboots; `tailscale funnel --https=443 off` turns it off. A laptop is a fine way to try Punchcard, but while it's asleep or offline, webhooks fail. GitHub doesn't retry them: redeliver from the App's settings (Advanced › Recent Deliveries), or push again.
 
-**On a server:** put Punchcard behind any HTTPS reverse proxy, or deploy it with [`unit`](https://github.com/vt100io/unit) (see [Deploying](#deploying)), which sets up systemd and Caddy for you.
+**On a server:** put Punchcard behind any HTTPS reverse proxy, or deploy it with [`ipl`](https://github.com/vt100io/ipl) (see [Deploying](#deploying)), which sets up systemd and Caddy for you.
 
 ### 5. Add a `ci` task to a repo and push
 
@@ -89,7 +89,7 @@ Check that `mise run ci` passes locally, then commit and push to the default bra
 
 ### 6. Watch it
 
-Every build's log is at the link on its check. To watch builds as they happen, with the queue and the log of a running build, use [vakt](https://github.com/vt100io/vakt) from any machine on your tailnet; on the server itself, `punchcard history` lists what ran.
+Every build's log is at the link on its check. To watch builds as they happen, with the queue and the log of a running build, use [opcom](https://github.com/vt100io/opcom) from any machine on your tailnet; on the server itself, `punchcard history` lists what ran.
 
 ## Adding a repo
 
@@ -165,7 +165,7 @@ Archived repos are left out, and repos without a `ci` task are skipped as always
 
 ### On your tailnet
 
-[vakt](https://github.com/vt100io/vakt) reads the tailnet API (below) and shows the build that runs and its log as it's written, the queue, the builds that finished, and whether what passed is deployed. Punchcard used to have its own terminal UI, `punchcard tui`; it moved there, where builds sit next to the machines and apps they end up on.
+[opcom](https://github.com/vt100io/opcom) reads the tailnet API (below) and shows the build that runs and its log as it's written, the queue, the builds that finished, and whether what passed is deployed. Punchcard used to have its own terminal UI, `punchcard tui`; it moved there, where builds sit next to the machines and apps they end up on.
 
 ### Build logs
 
@@ -188,7 +188,7 @@ History is not served over HTTP: an index of builds would reveal every log ID.
 
 A binary that was clean when it was built isn't clean forever. Punchcard keeps what each passed build wrote to `bin/` (the last 5 commits per repo, pull requests excluded) in `$STATE_DIRECTORY/artifacts/`, audits it right after the build, and audits everything it keeps again after every nightly run. Each audit is one line of JSON in `$STATE_DIRECTORY/audits.jsonl`.
 
-It audits the binaries, not the source: a deploy that ships only binaries byte-identical to Punchcard's (as [unit](https://github.com/vt100io/unit) does) runs exactly what was audited, including an older build that isn't the tip of `main` any more. Go binaries are read with `govulncheck -mode=binary`, built with mise's latest Go, so no repo has to change its `ci` task. Each finding says how close the binary comes to it:
+It audits the binaries, not the source: a deploy that ships only binaries byte-identical to Punchcard's (as [ipl](https://github.com/vt100io/ipl) does) runs exactly what was audited, including an older build that isn't the tip of `main` any more. Go binaries are read with `govulncheck -mode=binary`, built with mise's latest Go, so no repo has to change its `ci` task. Each finding says how close the binary comes to it:
 
 | Reach | Means |
 | --- | --- |
@@ -205,7 +205,7 @@ punchcard audit vt100io/punchcard  # one repo
 
 ### Reading builds and audits from your tailnet
 
-Tools on your tailnet, such as [vakt](https://github.com/vt100io/vakt), read builds and audits as JSON from the server's own port:
+Tools on your tailnet, such as [opcom](https://github.com/vt100io/opcom), read builds and audits as JSON from the server's own port:
 
 ```sh
 curl http://vt100:8081/api/builds?n=50        # newest first; ?repo=owner/name for one repo
@@ -232,10 +232,10 @@ Without `PUNCHCARD_GITHUB_APP_ID`, Punchcard clones over SSH using your own keys
 
 ## Deploying
 
-Punchcard ships with a `unit.toml` for deployment via [`unit`](https://github.com/vt100io/unit), which handles the systemd unit, socket activation, and Caddy HTTPS configuration.
+Punchcard ships with a `ipl.toml` for deployment via [`ipl`](https://github.com/vt100io/ipl), which handles the systemd ipl, socket activation, and Caddy HTTPS configuration.
 
 ```bash
-unit deploy
+ipl deploy
 ```
 
 ## Developing Punchcard
