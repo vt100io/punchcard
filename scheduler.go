@@ -88,22 +88,36 @@ func buildNewRepos(cfg Config, gh *GitHubClient) {
 	}
 }
 
-// knownRepos is every repo the App can see plus every workspace, once each.
-// Without an App, it is the workspaces.
+// knownRepos is every repo the App can see. A workspace for a repo the App
+// doesn't list (deleted, archived, or the App removed from it) is left out:
+// building it would only fail, every night. Without an App, or when GitHub
+// can't be asked, it is the workspaces.
 func knownRepos(cfg Config, gh *GitHubClient) []AppRepo {
+	workspaces := discoverWorkspaces(cfg.WorkspaceDir())
+	if gh == nil {
+		return workspaceRepos(workspaces)
+	}
 	repos, err := gh.Repos()
 	if err != nil {
 		slog.Warn("could not list the App's repos; using workspaces only", "err", err)
+		return workspaceRepos(workspaces)
 	}
-	seen := map[string]bool{}
+	listed := map[string]bool{}
 	for _, r := range repos {
-		seen[r.FullName] = true
+		listed[r.FullName] = true
 	}
-	for _, name := range discoverWorkspaces(cfg.WorkspaceDir()) {
-		if !seen[name] {
-			seen[name] = true
-			repos = append(repos, AppRepo{FullName: name})
+	for _, name := range workspaces {
+		if !listed[name] {
+			slog.Info("nightly: skipping workspace the App doesn't list", "repo", name)
 		}
+	}
+	return repos
+}
+
+func workspaceRepos(names []string) []AppRepo {
+	repos := make([]AppRepo, 0, len(names))
+	for _, name := range names {
+		repos = append(repos, AppRepo{FullName: name})
 	}
 	return repos
 }

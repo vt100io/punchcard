@@ -157,9 +157,9 @@ If it runs in `mise`, it runs in Punchcard.
 Hosted CI only runs when someone commits, so a repo nobody touches can break without anyone noticing. Punchcard builds repos on its own as well:
 
 - **First build.** At startup, every repo the App is installed on that Punchcard hasn't built yet gets a build of its default branch. Install the App and the repos show up, no push needed.
-- **Nightly.** If `PUNCHCARD_NIGHTLY_TIME` is set (as `HH:MM`), Punchcard builds every repo the App can see, plus any it has built before, on the tip of its default branch. It runs the repo's `nightly` task, or `ci` if there isn't one, posts the result as the commit's check, and writes a plain-text report to `$STATE_DIRECTORY/reports/`.
+- **Nightly.** If `PUNCHCARD_NIGHTLY_TIME` is set (as `HH:MM`), Punchcard builds every repo the App can see on the tip of its default branch. It runs the repo's `nightly` task, or `ci` if there isn't one, posts the result as the commit's check, and writes a plain-text report to `$STATE_DIRECTORY/reports/`.
 
-Archived repos are left out, and repos without a `ci` task are skipped as always. Set `PUNCHCARD_URL` so these builds link to their logs: a webhook tells Punchcard its own address, but nothing else does.
+Archived and deleted repos are left out, even if Punchcard built them before (without an App, it builds its workspaces). Repos without a `ci` task are skipped as always. Set `PUNCHCARD_URL` so these builds link to their logs: a webhook tells Punchcard its own address, but nothing else does.
 
 ## Watching builds
 
