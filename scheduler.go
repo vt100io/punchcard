@@ -75,12 +75,10 @@ func runNightlyBuilds(cfg Config, gh *GitHubClient) {
 // no push needed. Repos without a ci task are cloned, skipped, and not
 // tried again.
 func buildNewRepos(cfg Config, gh *GitHubClient) {
-	repos, err := gh.Repos()
-	if err != nil {
-		slog.Warn("could not list the App's repos", "err", err)
-		return
-	}
-	for _, r := range repos {
+	for _, r := range knownRepos(cfg, gh) {
+		if r.DefaultBranch == "" { // a workspace, built before
+			continue
+		}
 		if _, err := os.Stat(filepath.Join(cfg.WorkspaceDir(), r.FullName)); os.IsNotExist(err) {
 			slog.Info("new repo, first build", "repo", r.FullName)
 			Schedule(Job{RepoName: r.FullName, Branch: r.DefaultBranch, Target: ciTask, EventSource: "first"})
@@ -92,23 +90,30 @@ func buildNewRepos(cfg Config, gh *GitHubClient) {
 // doesn't list (deleted, archived, or the App removed from it) is left out:
 // building it would only fail, every night. Without an App, or when GitHub
 // can't be asked, it is the workspaces.
+//
+// What /api/state says Punchcard builds is set from it, but not from the
+// workspaces when GitHub didn't answer: they hold every repo ever built,
+// deleted ones too, and the last answer is closer to the truth.
 func knownRepos(cfg Config, gh *GitHubClient) []AppRepo {
 	workspaces := discoverWorkspaces(cfg.WorkspaceDir())
 	if gh == nil {
-		return workspaceRepos(workspaces)
+		repos := workspaceRepos(workspaces)
+		buildRepos.Set(repos)
+		return repos
 	}
 	repos, err := gh.Repos()
 	if err != nil {
 		slog.Warn("could not list the App's repos; using workspaces only", "err", err)
 		return workspaceRepos(workspaces)
 	}
+	buildRepos.Set(repos)
 	listed := map[string]bool{}
 	for _, r := range repos {
 		listed[r.FullName] = true
 	}
 	for _, name := range workspaces {
 		if !listed[name] {
-			slog.Info("nightly: skipping workspace the App doesn't list", "repo", name)
+			slog.Info("not building a workspace the App doesn't list", "repo", name)
 		}
 	}
 	return repos

@@ -1,10 +1,13 @@
 [tools]
 go = "1.27.4"
 
+[env]
+# No commit hash in the binary: a commit that doesn't change the code (docs,
+# this file) builds the same bytes, so opcom doesn't call it "not deployed".
+GOFLAGS = "-buildvcs=false"
 # Where secrets.sh finds the secrets in 1Password: the personal account, vault
 # "coding" (documents punchcard-webhook-secret and punchcard-github-app.pem).
 # Names, not secrets.
-[env]
 OP_ACCOUNT = "my.1password.com"
 PUNCHCARD_OP_VAULT = "coding"
 

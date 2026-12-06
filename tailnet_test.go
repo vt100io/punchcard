@@ -114,11 +114,16 @@ func TestStateAPI(t *testing.T) {
 	history = &History{path: filepath.Join(t.TempDir(), "h.jsonl")}
 	t0 := time.Date(2026, 11, 29, 9, 0, 0, 0, time.UTC)
 
-	// Idle: nothing runs, an empty queue (not null).
+	defer func(old *RepoSet) { buildRepos = old }(buildRepos)
+	buildRepos = &RepoSet{}
+
+	// Idle: nothing runs, an empty queue (not null), and before GitHub has
+	// answered, no repos rather than none.
 	w := get(t, stateAPI, "/api/state", "100.101.102.103:1")
-	if w.Code != http.StatusOK || !strings.Contains(w.Body.String(), `"queue":[]`) || strings.Contains(w.Body.String(), "running") {
+	if w.Code != http.StatusOK || !strings.Contains(w.Body.String(), `"queue":[]`) || strings.Contains(w.Body.String(), "running") || strings.Contains(w.Body.String(), "repos") {
 		t.Errorf("idle: %d %s", w.Code, w.Body)
 	}
+	buildRepos.Set([]AppRepo{{FullName: "o/b"}, {FullName: "o/a"}})
 
 	setCurrent(&Build{ID: "b1", Repo: "o/a", SHA: "sha1", Started: t0})
 	defer setCurrent(nil)
@@ -131,13 +136,15 @@ func TestStateAPI(t *testing.T) {
 		Version int
 		Running *Build
 		Queue   []Build
+		Repos   []string
 	}
 	w = get(t, stateAPI, "/api/state", "100.101.102.103:1")
 	if err := json.Unmarshal(w.Body.Bytes(), &got); err != nil {
 		t.Fatal(err)
 	}
 	if got.Version != 1 || got.Running == nil || got.Running.Repo != "o/a" || !got.Running.Started.Equal(t0) ||
-		len(got.Queue) != 1 || got.Queue[0].Repo != "o/b" || got.Queue[0].SHA != "sha2" {
+		len(got.Queue) != 1 || got.Queue[0].Repo != "o/b" || got.Queue[0].SHA != "sha2" ||
+		strings.Join(got.Repos, " ") != "o/a o/b" {
 		t.Errorf("%+v", got)
 	}
 	if get(t, stateAPI, "/api/state", "127.0.0.1:41000").Code != http.StatusNotFound {

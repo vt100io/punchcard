@@ -102,6 +102,7 @@ func snapshot(recent int) Snapshot {
 // status, so they leave no trace on GitHub.
 func Schedule(j Job) {
 	j.Queued = time.Now()
+	buildRepos.Add(j.RepoName)
 	queue.Lock()
 	if key := j.supersedeKey(); key != "" {
 		kept := queue.jobs[:0]

@@ -6,6 +6,7 @@ import (
 	"io"
 	"net/http"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -55,12 +56,43 @@ func TestKnownReposWithApp(t *testing.T) {
 		tokens:        map[int64]cachedToken{7: {token: "t", exp: time.Now().Add(time.Hour)}},
 	}
 
+	defer func(old *RepoSet) { buildRepos = old }(buildRepos)
+	buildRepos = &RepoSet{}
+
 	got := map[string]bool{}
 	for _, r := range knownRepos(cfg, gh) {
 		got[r.FullName] = true
 	}
 	if len(got) != 2 || !got["vt100io/molt"] || !got["vt100io/ipl"] {
 		t.Errorf("known repos = %v, want molt and ipl", got)
+	}
+	// What /api/state says Punchcard builds.
+	if l := buildRepos.List(); !slices.Equal(l, []string{"vt100io/ipl", "vt100io/molt"}) {
+		t.Errorf("build repos = %v", l)
+	}
+
+	// When GitHub doesn't answer, the nightly falls back to the workspaces,
+	// but the list keeps GitHub's last answer: the workspaces hold smed too.
+	gh.httpClient = &http.Client{Transport: fakeGitHub(nil)}
+	if n := len(knownRepos(cfg, gh)); n != 3 {
+		t.Errorf("without GitHub, %d repos, want the 3 workspaces", n)
+	}
+	if l := buildRepos.List(); !slices.Equal(l, []string{"vt100io/ipl", "vt100io/molt"}) {
+		t.Errorf("build repos after GitHub failed = %v", l)
+	}
+}
+
+// A repo a webhook builds is one Punchcard builds, once the list is known.
+func TestRepoSetAdd(t *testing.T) {
+	s := &RepoSet{}
+	s.Add("o/early")
+	if s.List() != nil {
+		t.Errorf("before it's known: %v, want nil", s.List())
+	}
+	s.Set([]AppRepo{{FullName: "o/b"}})
+	s.Add("o/a")
+	if l := s.List(); !slices.Equal(l, []string{"o/a", "o/b"}) {
+		t.Errorf("%v", l)
 	}
 }
 
