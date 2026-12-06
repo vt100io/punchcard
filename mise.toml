@@ -1,6 +1,13 @@
 [tools]
 go = "1.27.4"
 
+# Where secrets.sh finds the secrets in 1Password: the personal account, vault
+# "coding" (documents punchcard-webhook-secret and punchcard-github-app.pem).
+# Names, not secrets.
+[env]
+OP_ACCOUNT = "my.1password.com"
+PUNCHCARD_OP_VAULT = "coding"
+
 [tasks.check]
 description = "Check for known vulnerabilities"
 # go run builds govulncheck with this repo's Go. A mise-installed govulncheck
